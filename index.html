@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Earnings Ledger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F6F3EC;
+    --paper:#FFFFFF;
+    --ink:#1F2A28;
+    --ink-soft:#5C6663;
+    --line:#E4DFD3;
+    --remit:#2F6F5E;
+    --remit-soft:#E7F1EC;
+    --dues:#B25B3B;
+    --dues-soft:#F7E9E1;
+    --net-pos:#2F6F5E;
+    --net-neg:#B23B3B;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    padding-bottom:48px;
+  }
+  .wrap{max-width:520px;margin:0 auto;padding:20px 16px 0;}
+
+  header.top{padding:6px 4px 18px;}
+  header.top .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+  header.top h1{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:28px;
+    margin:4px 0 0;
+    letter-spacing:-0.01em;
+  }
+
+  /* Summary passbook card */
+  .passbook{
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:20px 20px 8px;
+    box-shadow:0 1px 0 rgba(31,42,40,0.03);
+    margin-bottom:22px;
+  }
+  .net-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    padding-bottom:16px;
+    border-bottom:1px dashed var(--line);
+    margin-bottom:14px;
+  }
+  .net-label{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+  .net-amount{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:34px;
+    line-height:1;
+  }
+  .net-amount.pos{color:var(--net-pos);}
+  .net-amount.neg{color:var(--net-neg);}
+  .sub-totals{
+    display:flex;
+    gap:10px;
+    padding-bottom:16px;
+  }
+  .sub-total{
+    flex:1;
+    border-radius:10px;
+    padding:10px 12px;
+  }
+  .sub-total.remit{background:var(--remit-soft);}
+  .sub-total.dues{background:var(--dues-soft);}
+  .sub-total .label{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10px;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+  }
+  .sub-total.remit .label{color:var(--remit);}
+  .sub-total.dues .label{color:var(--dues);}
+  .sub-total .amount{
+    font-family:'IBM Plex Mono',monospace;
+    font-weight:600;
+    font-size:17px;
+    margin-top:3px;
+  }
+
+  /* Segmented type switch */
+  .switch{
+    display:flex;
+    background:var(--bg);
+    border-radius:12px;
+    padding:4px;
+    gap:4px;
+    margin-bottom:14px;
+  }
+  .switch button{
+    flex:1;
+    border:none;
+    background:transparent;
+    padding:11px 0;
+    font-family:'Inter',sans-serif;
+    font-weight:600;
+    font-size:14px;
+    border-radius:9px;
+    color:var(--ink-soft);
+    cursor:pointer;
+  }
+  .switch button.active[data-type="remittance"]{background:var(--remit);color:#fff;}
+  .switch button.active[data-type="dues"]{background:var(--dues);color:#fff;}
+
+  /* Entry form */
+  .card{
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:18px;
+    margin-bottom:22px;
+  }
+  .card h2{
+    font-family:'Fraunces',serif;
+    font-size:17px;
+    font-weight:600;
+    margin:0 0 14px;
+  }
+  .row{display:flex;gap:10px;margin-bottom:12px;}
+  .field{flex:1;display:flex;flex-direction:column;gap:5px;}
+  .field label{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10px;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+  .field input{
+    border:1px solid var(--line);
+    border-radius:9px;
+    padding:11px 10px;
+    font-family:'Inter',sans-serif;
+    font-size:15px;
+    color:var(--ink);
+    background:var(--bg);
+    width:100%;
+  }
+  .field input:focus{outline:2px solid var(--remit);outline-offset:1px;}
+  .amount-field input{font-family:'IBM Plex Mono',monospace;font-weight:600;}
+
+  .add-btn{
+    width:100%;
+    border:none;
+    border-radius:10px;
+    padding:13px 0;
+    font-family:'Inter',sans-serif;
+    font-weight:600;
+    font-size:15px;
+    color:#fff;
+    cursor:pointer;
+  }
+  .add-btn[data-type="remittance"]{background:var(--remit);}
+  .add-btn[data-type="dues"]{background:var(--dues);}
+  .add-btn:active{opacity:.85;}
+
+  /* Ledger list */
+  .ledger h2{
+    font-family:'Fraunces',serif;
+    font-size:17px;
+    font-weight:600;
+    margin:0 0 12px 2px;
+  }
+  .entry{
+    display:flex;
+    flex-direction:column;
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:13px 14px;
+    margin-bottom:9px;
+  }
+  .entry .tag{
+    width:8px;
+    align-self:stretch;
+    border-radius:5px;
+    flex-shrink:0;
+  }
+  .entry .tag.remittance{background:var(--remit);}
+  .entry .tag.dues{background:var(--dues);}
+  .entry .info{flex:1;min-width:0;}
+  .entry .dates{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;
+    color:var(--ink);
+  }
+  .entry .type-label{
+    font-size:11px;
+    color:var(--ink-soft);
+    margin-top:2px;
+  }
+  .entry .amount{
+    font-family:'IBM Plex Mono',monospace;
+    font-weight:600;
+    font-size:16px;
+    white-space:nowrap;
+  }
+  .entry .amount.remittance{color:var(--remit);}
+  .entry .amount.dues{color:var(--dues);}
+  .entry .del{
+    border:none;
+    background:transparent;
+    color:var(--ink-soft);
+    font-size:18px;
+    line-height:1;
+    padding:4px 2px;
+    cursor:pointer;
+  }
+  .entry-main{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    width:100%;
+  }
+  .paid-badge{
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    letter-spacing:.03em;
+    color:var(--remit);
+    background:var(--remit-soft);
+    border-radius:7px;
+    padding:3px 8px;
+    margin-top:4px;
+  }
+  .unmark-btn{
+    border:none;
+    background:transparent;
+    color:var(--ink-soft);
+    font-size:12px;
+    text-decoration:underline;
+    cursor:pointer;
+    padding:0;
+  }
+  .mark-paid-btn{
+    border:1px solid var(--remit);
+    background:transparent;
+    color:var(--remit);
+    font-family:'Inter',sans-serif;
+    font-weight:600;
+    font-size:11.5px;
+    border-radius:7px;
+    padding:5px 9px;
+    margin-top:4px;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .paid-form{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    width:100%;
+    margin-top:10px;
+    padding-top:10px;
+    border-top:1px dashed var(--line);
+  }
+  .paid-form input[type="date"]{
+    flex:1;
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:8px 9px;
+    font-family:'Inter',sans-serif;
+    font-size:13px;
+    background:var(--bg);
+    color:var(--ink);
+  }
+  .paid-form button{
+    border:none;
+    border-radius:8px;
+    padding:8px 12px;
+    font-family:'Inter',sans-serif;
+    font-weight:600;
+    font-size:12.5px;
+    cursor:pointer;
+  }
+  .paid-form .confirm{background:var(--remit);color:#fff;}
+  .paid-form .cancel{background:var(--bg);color:var(--ink-soft);}
+  .empty{
+    text-align:center;
+    color:var(--ink-soft);
+    font-size:14px;
+    padding:30px 10px;
+    border:1px dashed var(--line);
+    border-radius:12px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="eyebrow">Personal Ledger</div>
+    <h1>Earnings</h1>
+  </header>
+
+  <div class="passbook">
+    <div class="net-row">
+      <span class="net-label">Remaining Funds</span>
+      <span class="net-amount" id="netAmount">₱0.00</span>
+    </div>
+    <div class="sub-totals">
+      <div class="sub-total remit">
+        <div class="label">Remittance</div>
+        <div class="amount" id="totalRemit">₱0.00</div>
+      </div>
+      <div class="sub-total dues">
+        <div class="label">Paid Dues</div>
+        <div class="amount" id="totalPaidDues">₱0.00</div>
+      </div>
+      <div class="sub-total dues">
+        <div class="label">Unpaid Dues</div>
+        <div class="amount" id="totalUnpaidDues">₱0.00</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Add Entry</h2>
+    <div class="switch" id="typeSwitch">
+      <button data-type="remittance" class="active">Remittance</button>
+      <button data-type="dues">Dues</button>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="startDate">Start Date</label>
+        <input type="date" id="startDate">
+      </div>
+      <div class="field">
+        <label for="endDate">End Date</label>
+        <input type="date" id="endDate">
+      </div>
+    </div>
+    <div class="row">
+      <div class="field amount-field">
+        <label for="amount">Amount</label>
+        <input type="number" id="amount" placeholder="0.00" step="0.01" inputmode="decimal">
+      </div>
+    </div>
+    <button class="add-btn" id="addBtn" data-type="remittance">Add Remittance</button>
+  </div>
+
+  <div class="ledger">
+    <h2>Entries</h2>
+    <div id="entryList"></div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  const STORAGE_KEY = 'earningsLedgerEntries';
+  let entries = [];
+
+  try {
+    entries = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+  } catch(e) { entries = []; }
+
+  let currentType = 'remittance';
+
+  const typeSwitch = document.getElementById('typeSwitch');
+  const addBtn = document.getElementById('addBtn');
+  const startDateInput = document.getElementById('startDate');
+  const endDateInput = document.getElementById('endDate');
+  const amountInput = document.getElementById('amount');
+  const entryList = document.getElementById('entryList');
+  const netAmountEl = document.getElementById('netAmount');
+  const totalRemitEl = document.getElementById('totalRemit');
+  const totalPaidDuesEl = document.getElementById('totalPaidDues');
+  const totalUnpaidDuesEl = document.getElementById('totalUnpaidDues');
+  let openPaidFormId = null;
+
+  function fmtMoney(n){
+    return '₱' + n.toLocaleString('en-PH', {minimumFractionDigits:2, maximumFractionDigits:2});
+  }
+
+  function fmtDateShort(dstr){
+    if(!dstr) return '';
+    const d = new Date(dstr + 'T00:00:00');
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const dd = String(d.getDate()).padStart(2,'0');
+    return months[d.getMonth()] + '-' + dd + '-' + d.getFullYear();
+  }
+
+  function save(){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+  }
+
+  function setType(type){
+    currentType = type;
+    typeSwitch.querySelectorAll('button').forEach(b => {
+      b.classList.toggle('active', b.dataset.type === type);
+    });
+    addBtn.dataset.type = type;
+    addBtn.textContent = type === 'remittance' ? 'Add Remittance' : 'Add Dues';
+  }
+
+  typeSwitch.addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if(!btn) return;
+    setType(btn.dataset.type);
+  });
+
+  addBtn.addEventListener('click', () => {
+    const start = startDateInput.value;
+    const end = endDateInput.value;
+    const amt = parseFloat(amountInput.value);
+
+    if(!start || !end){
+      alert('Please select both a start and end date.');
+      return;
+    }
+    if(isNaN(amt) || amt <= 0){
+      alert('Please enter a valid amount.');
+      return;
+    }
+    if(new Date(end) < new Date(start)){
+      alert('End date cannot be before start date.');
+      return;
+    }
+
+    entries.push({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2,7),
+      type: currentType,
+      startDate: start,
+      endDate: end,
+      amount: amt,
+      paid: currentType === 'dues' ? false : null,
+      paidDate: null
+    });
+
+    save();
+    amountInput.value = '';
+    render();
+  });
+
+  entryList.addEventListener('click', (e) => {
+    const delBtn = e.target.closest('.del');
+    if(delBtn){
+      entries = entries.filter(en => en.id !== delBtn.dataset.id);
+      save();
+      render();
+      return;
+    }
+
+    const markBtn = e.target.closest('.mark-paid-btn');
+    if(markBtn){
+      openPaidFormId = markBtn.dataset.id;
+      render();
+      return;
+    }
+
+    const cancelBtn = e.target.closest('.paid-form .cancel');
+    if(cancelBtn){
+      openPaidFormId = null;
+      render();
+      return;
+    }
+
+    const confirmBtn = e.target.closest('.paid-form .confirm');
+    if(confirmBtn){
+      const id = confirmBtn.dataset.id;
+      const dateInput = entryList.querySelector('.paid-form input[type="date"]');
+      const paidDate = dateInput && dateInput.value ? dateInput.value : new Date().toISOString().slice(0,10);
+      const en = entries.find(x => x.id === id);
+      if(en){ en.paid = true; en.paidDate = paidDate; }
+      openPaidFormId = null;
+      save();
+      render();
+      return;
+    }
+
+    const unmarkBtn = e.target.closest('.unmark-btn');
+    if(unmarkBtn){
+      const en = entries.find(x => x.id === unmarkBtn.dataset.id);
+      if(en){ en.paid = false; en.paidDate = null; }
+      save();
+      render();
+      return;
+    }
+  });
+
+  function render(){
+    // totals
+    let totalRemit = 0, totalPaidDues = 0, totalUnpaidDues = 0;
+    entries.forEach(en => {
+      if(en.type === 'remittance') totalRemit += en.amount;
+      else if(en.paid) totalPaidDues += en.amount;
+      else totalUnpaidDues += en.amount;
+    });
+    const remaining = totalRemit - totalPaidDues;
+
+    totalRemitEl.textContent = fmtMoney(totalRemit);
+    totalPaidDuesEl.textContent = fmtMoney(totalPaidDues);
+    totalUnpaidDuesEl.textContent = fmtMoney(totalUnpaidDues);
+    netAmountEl.textContent = fmtMoney(remaining);
+    netAmountEl.classList.toggle('pos', remaining >= 0);
+    netAmountEl.classList.toggle('neg', remaining < 0);
+
+    // list, most recent start date first
+    const sorted = [...entries].sort((a,b) => new Date(b.startDate) - new Date(a.startDate));
+
+    if(sorted.length === 0){
+      entryList.innerHTML = '<div class="empty">No entries yet. Add your first remittance or dues entry above.</div>';
+      return;
+    }
+
+    entryList.innerHTML = sorted.map(en => {
+      let statusHtml = '';
+      if(en.type === 'dues'){
+        if(en.paid){
+          statusHtml = `<div class="paid-badge">Paid ${fmtDateShort(en.paidDate)} <button class="unmark-btn" data-id="${en.id}">undo</button></div>`;
+        } else if(openPaidFormId !== en.id){
+          statusHtml = `<button class="mark-paid-btn" data-id="${en.id}">Mark Paid</button>`;
+        }
+      }
+
+      const paidForm = (en.type === 'dues' && !en.paid && openPaidFormId === en.id) ? `
+        <div class="paid-form">
+          <input type="date" value="${new Date().toISOString().slice(0,10)}">
+          <button class="confirm" data-id="${en.id}">Confirm</button>
+          <button class="cancel" data-id="${en.id}">Cancel</button>
+        </div>
+      ` : '';
+
+      return `
+      <div class="entry">
+        <div class="entry-main">
+          <div class="tag ${en.type}"></div>
+          <div class="info">
+            <div class="dates">${fmtDateShort(en.startDate)} &rarr; ${fmtDateShort(en.endDate)}</div>
+            <div class="type-label">${en.type === 'remittance' ? 'Remittance' : 'Dues'}</div>
+          </div>
+          <div class="amount ${en.type}">${fmtMoney(en.amount)}</div>
+          ${statusHtml}
+          <button class="del" data-id="${en.id}" aria-label="Delete entry">&times;</button>
+        </div>
+        ${paidForm}
+      </div>
+      `;
+    }).join('');
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
